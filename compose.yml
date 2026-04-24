@@ -1,0 +1,40 @@
+services:
+  openeb:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: openeb:5.2.0-cuda
+    container_name: openeb
+    privileged: true
+
+    # ── Nvidia GPU passthrough ─────────────────────────────────────────────────
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+    # ── Allow GUI apps (e.g. metavision_viewer) to use your display ───────────
+    environment:
+      - DISPLAY=${DISPLAY}
+      - WAYLAND_DISPLAY=${WAYLAND_DISPLAY}
+      - XDG_RUNTIME_DIR=/run/user/1000
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+
+    volumes:
+      # X11 socket for GUI forwarding
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      # Mount a local folder to easily share data/recordings with the container
+      - ./datasets:/opt/openeb/datasets
+      - ${XDG_RUNTIME_DIR}/${WAYLAND_DISPLAY}:/run/user/1000/${WAYLAND_DISPLAY}
+      - /dev/bus/usb:/dev/bus/usb
+
+    # Keep the container running interactively
+    stdin_open: true
+    tty: true
+    network_mode: host
+
+# Run container with: docker compose run --rm obeneb
